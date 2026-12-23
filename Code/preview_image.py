@@ -20,7 +20,7 @@ body { background: #fff; }
 '''
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+    browser = p.chromium.launch(args=pages.BROWSER_ARGS)
     page = browser.new_page(viewport={'width': 1200, 'height': 630})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))

@@ -1,0 +1,4 @@
+numpy
+pandas
+requests  # only for download.py
+playwright  # only for check_pages.py, preview_image.py and video.py, with: playwright install chromium
