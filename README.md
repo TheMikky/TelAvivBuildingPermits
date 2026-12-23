@@ -45,6 +45,7 @@ The background map is © OpenMapTiles, with data © OpenStreetMap contributors, 
 - A permit is not a finished building. Some permits have no recorded start of work.
 - The dates of work and of Form 4 belong to the building site. A later permit on the same site carries the same dates.
 - Permits of 2006 to 2008 have fewer work dates than later years, so their medians are less sure.
+- A permit with few homes is often not a small building: many of them are additions, split apartments or extensions of an old decision. The video uses new buildings only where it compares sizes and move-in times.
 - The table has no prices and no rents.
 - The English names of the neighborhoods are transliterations, not official names.
 

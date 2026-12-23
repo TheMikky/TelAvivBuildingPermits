@@ -25,6 +25,7 @@ ASSETS = base.FIG_DIR / 'assets'
 FPS = 30
 VIEW = {'width': 1080, 'height': 1350}
 BROWSERS = 9
+NEAR = 50  # metres from an address to a building site that is "beside" it
 # The graphics card draws several times faster than the software renderer of pages.BROWSER_ARGS when browsers run side by side.
 GPU = ['--use-angle=d3d11' if os.name == 'nt' else '--use-angle=gl', '--ignore-gpu-blocklist', '--force_high_performance_gpu']
 ENCODER = '-c:v libx264 -preset medium -crf 17 -threads 2 -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p ' \
@@ -42,9 +43,27 @@ def in_ring(x, y, ring):
     return inside
 
 
+def share_near(places, names):
+    """Share of the addresses in names that have an active building site within NEAR metres, in a straight line.
+    The address itself does not count. places: positions of each address, one for each entrance."""
+    site = json.loads((ASSETS / 'data.js').read_text(encoding='utf-8').removeprefix('const DATA = ').rstrip(';\n'))
+    p, metres = site['P'], np.array([111320 * np.cos(np.radians(32.08)), 110900])
+    sites = {(site['ST']['he'][p['st'][i]], p['hn'][i]): (p['x'][i] / 1e5, p['y'][i] / 1e5) for i, a in enumerate(p['a']) if a and p['x'][i] is not None}
+    number, at = {k: j for j, k in enumerate(sites)}, np.array(list(sites.values())) * metres
+    near = 0
+    for street, house in names:
+        d = np.hypot(*(at - np.mean(places[street, house], axis=0) * metres).T)
+        own = number.get((street.strip(), str(house)))
+        if own is not None:
+            d[own] = np.inf
+        near += d.min() <= NEAR
+    return near / len(names)
+
+
 def address_counts():
     """Number of addresses (street and house number) of map layer 527 inside each neighborhood, in the order of the
-    site's neighborhoods, and inside any of them. Uses the outer ring of each polygon part."""
+    site's neighborhoods, and inside any of them, and the share of them near a building site. Uses the outer ring of
+    each polygon part."""
     a = [f['properties'] for f in base.read_layer('addresses')['features']]
     x, y = np.array([p['lon'] for p in a]), np.array([p['lat'] for p in a])
     names = [(p['t_rechov'], p['ms_bayit']) for p in a]
@@ -52,7 +71,11 @@ def address_counts():
     for f in base.read_layer('neighborhoods')['features']:
         inside = np.any([in_ring(x, y, poly[0]) for poly in base.polygons(f['geometry'])], axis=0)
         per.append({names[i] for i in np.flatnonzero(inside)})
-    return {'nb': [len(s) for s in per], 'city': len(set().union(*per))}
+    places = {}
+    for k, lon, lat in zip(names, x, y):
+        places.setdefault(k, []).append((lon, lat))
+    city = set().union(*per)
+    return {'nb': [len(s) for s in per], 'city': len(city), 'near': share_near(places, city), 'metres': NEAR}
 
 
 def page_tiles(browser):
