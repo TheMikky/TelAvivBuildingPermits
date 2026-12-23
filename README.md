@@ -1,6 +1,6 @@
 # Tel Aviv building permits
 
-What is being built in Tel Aviv-Yafo, where, and how long it takes. **Interactive maps: https://themikky.github.io/TelAvivPermits/** (English and Hebrew)
+What is being built in Tel Aviv-Yafo, where, and how long it takes. **Interactive maps: https://themikky.github.io/TelAvivBuildingPermits/** (English and Hebrew)
 
 In the 12 months to 20 December 2026 the city approved 8,838 new homes, more than in any calendar year since 2006. The site shows every approved building permit since 2006, 22,808 in all, in four pages:
 

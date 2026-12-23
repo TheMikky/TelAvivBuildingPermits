@@ -59,5 +59,5 @@ body { background: var(--plane); font-family: Inter, system-ui, sans-serif; colo
 .tile { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 2px 4px rgba(22, 21, 15, .1), 0 14px 34px rgba(22, 21, 15, .22); }
 .tile img { display: block; width: 100%; }
 .tile b { display: block; padding: 13px 18px 15px; font: 700 26px/1.2 Inter, sans-serif; border-top: 1px solid var(--hair); }
-.url { font: 800 44px/1.1 Inter, sans-serif; letter-spacing: -.02em; color: var(--accent-ink); }
+.url { white-space: nowrap; font: 800 43px/1.1 Inter, sans-serif; letter-spacing: -.02em; color: var(--accent-ink); }
 .attr { position: absolute; right: 40px; bottom: 9px; padding: 5px 9px; border-radius: 7px; background: rgba(246, 245, 241, .85); font: 15px/1 Inter, sans-serif; color: var(--ink2); }

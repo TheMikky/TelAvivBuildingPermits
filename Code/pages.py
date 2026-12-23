@@ -16,7 +16,7 @@ from names import NEIGHBORHOOD_EN, NEIGHBORHOOD_HE, REGION_EN
 
 WEB = Path(__file__).parent / 'web'
 PAGES = ['index', 'permit_map', 'building_mix', 'waiting_times']
-SITE_URL = 'https://themikky.github.io/TelAvivPermits/'  # address where the site is published, ending in "/". Link previews need it for the image.
+SITE_URL = 'https://themikky.github.io/TelAvivBuildingPermits/'  # address where the site is published, ending in "/". Link previews need it for the image.
 PREVIEW = 'preview.png'  # link preview image in FIG_DIR, 1200 x 630, made by preview_image.py
 # Start arguments of the headless browser. The map needs WebGL. With --use-gl=swiftshader the map stays blank on Windows.
 BROWSER_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
