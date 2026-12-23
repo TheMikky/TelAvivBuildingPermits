@@ -1,0 +1,63 @@
+/* Story video page (video.js): a 1080 x 1350 frame, a header card at the top and a card with a chart or a legend below. */
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { background: var(--plane); font-family: Inter, system-ui, sans-serif; color: var(--ink); }
+#map { position: absolute; inset: 0; }
+#over { position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+.veil, .scrim { position: absolute; inset: 0; background: var(--plane); }
+.scrim { background: var(--ink); }
+
+.head, .card { position: absolute; z-index: auto; margin: 0; border: 0; left: 40px; right: 40px; background: #fff; border-radius: 24px;
+  box-shadow: 0 2px 4px rgba(22, 21, 15, .08), 0 16px 44px rgba(22, 21, 15, .18); }
+.head { top: 0; transform-origin: 50% 0; padding: 28px 38px 32px; }
+.kicker { font: 650 23px/1.3 Inter, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-ink); }
+.title { font: 800 53px/1.09 Inter, sans-serif; letter-spacing: -.022em; margin-top: 10px; }
+/* the hidden final number keeps the place of the running number */
+.title .count { display: inline-grid; justify-items: end; }
+.title .count > * { grid-area: 1 / 1; font-style: normal; }
+.title .count i { visibility: hidden; }
+.caption { font: 450 35px/1.32 Inter, sans-serif; color: var(--ink2); margin-top: 16px; }
+.caption b { color: var(--ink); font-weight: 700; white-space: nowrap; }
+
+.card { bottom: 46px; padding: 26px 34px 28px; }
+.card.tall { top: 420px; display: flex; flex-direction: column; }
+.card h2 { margin: 0; color: var(--ink); text-transform: none; font: 700 29px/1.25 Inter, sans-serif; letter-spacing: -.01em; }
+.card .sub { margin-top: 5px; font: 450 24px/1.35 Inter, sans-serif; color: var(--ink2); }
+.card .fill { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.keys2 { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; font: 500 24px/1.3 Inter, sans-serif; color: var(--ink2); }
+.keys2 span { display: inline-flex; align-items: center; gap: 9px; }
+.keys2 i { width: 21px; height: 21px; border-radius: 6px; }
+.keys2 i.dot { border-radius: 50%; }
+.keys2 b { color: var(--ink); font-weight: 750; }
+
+/* one square for each address */
+.squares { display: flex; flex-wrap: wrap; margin-top: 18px; }
+.squares i { border-radius: 22%; background: #d9d7cf; }
+
+/* years in columns: a bar over a cell */
+.cols { display: grid; align-items: end; }
+.cols .bar { border-radius: 7px 7px 0 0; }
+.cell2 { text-align: center; border-radius: 8px; font-weight: 700; }
+.year { text-align: center; color: var(--muted); font-weight: 550; padding-top: 7px; }
+.year.on { color: var(--ink); font-weight: 750; }
+.rowname { display: flex; align-items: center; gap: 12px; font: 650 27px/1.2 Inter, sans-serif; margin: 0 0 10px; }
+.rowname i { width: 22px; height: 22px; border-radius: 6px; }
+
+.hbar { display: grid; grid-template-columns: 262px 1fr 176px; align-items: center; gap: 20px; font: 600 29px/1.2 Inter, sans-serif; }
+.hbar .track { height: 62px; background: var(--wash); border-radius: 12px; }
+.hbar .track i { display: block; height: 100%; border-radius: 12px; }
+.hbar b { font: 800 46px/1 Inter, sans-serif; white-space: nowrap; }
+.hbar b small { font: 550 23px/1 Inter, sans-serif; color: var(--ink2); }
+
+#over svg.chart text { font: 11px Inter, sans-serif; }
+#over svg.big { display: block; width: 100%; height: auto; overflow: visible; }
+#over svg.big text { font: 500 23px Inter, sans-serif; fill: var(--muted); }
+#over svg.big text.strong { font-weight: 750; font-size: 27px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; }
+
+.label { position: absolute; transform: translate(-50%, -100%); background: var(--ink); color: #fff; white-space: nowrap;
+  font: 700 30px/1 Inter, sans-serif; padding: 13px 19px; border-radius: 13px; box-shadow: 0 6px 18px rgba(22, 21, 15, .3); }
+.tiles { position: absolute; left: 40px; right: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 24px; }
+.tile { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 2px 4px rgba(22, 21, 15, .1), 0 14px 34px rgba(22, 21, 15, .22); }
+.tile img { display: block; width: 100%; }
+.tile b { display: block; padding: 13px 18px 15px; font: 700 26px/1.2 Inter, sans-serif; border-top: 1px solid var(--hair); }
+.url { font: 800 44px/1.1 Inter, sans-serif; letter-spacing: -.02em; color: var(--accent-ink); }
+.attr { position: absolute; right: 40px; bottom: 9px; padding: 5px 9px; border-radius: 7px; background: rgba(246, 245, 241, .85); font: 15px/1 Inter, sans-serif; color: var(--ink2); }
