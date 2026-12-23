@@ -99,9 +99,10 @@ const sameCam = (a, b) => Math.abs(a.z - b.z) < 1e-6 && Math.abs(a.c[0] - b.c[0]
 
 // ---------- map ----------
 // win: permits with homes of the last 12 months, 0 to 1 as they pop in. grey: 0 to 1, their color fades to grey.
-// sites: active building sites, 0 to 1 as they light up from south to north. nb: the outlined neighborhood, glow: its pulse.
+// sites: active building sites, 0 to 1 as they light up from south to north. nb: the outlined neighborhood, nbOn: 0 to 1, glow: its pulse.
+// mute: 0 to 1, the sites outside it fade.
 // era: the permits of ERA, 0 to 1. dim: 0 to 1, they fade to grey. idle: the permits of IDLE, blink: their pulse.
-const QUIET = {win: 0, grey: 0, sites: 0, nb: -1, glow: 0, era: 0, dim: 0, idle: 0, blink: 0};
+const QUIET = {win: 0, grey: 0, sites: 0, nb: -1, nbOn: 0, mute: 0, glow: 0, era: 0, dim: 0, idle: 0, blink: 0};
 const UP = 1.3;  // circles are larger than on the site, for phone screens
 const point = (i, properties) => ({type: 'Feature', properties, geometry: {type: 'Point', coordinates: lonLat(i)}});
 const FC = features => ({type: 'geojson', data: {type: 'FeatureCollection', features}});
@@ -140,9 +141,9 @@ function applyMap(s) {
   };
   const pop = popIn(s.win), lit = popIn(s.sites);
   set('win', s.win > 0, {'circle-radius': atZoom(['*', ['get', 'r'], pop]), 'circle-stroke-width': ['*', 1.3, pop], 'circle-color': toGrey(s.grey), 'circle-opacity': lerp(.92, .55, s.grey)});
-  const mine = s.nb < 0 ? 1 : ['case', ['==', ['get', 'n'], s.nb], 1, .3];
+  const mine = s.nb < 0 ? 1 : ['case', ['==', ['get', 'n'], s.nb], Math.max(s.nbOn, 1 - .7 * s.mute), 1 - .7 * s.mute];
   set('sites', s.sites > 0, {'circle-radius': atZoom(['*', 4.6, lit]), 'circle-stroke-width': ['*', 1.1, lit], 'circle-opacity': mine, 'circle-stroke-opacity': mine});
-  const here = s.nb < 0 ? 0 : ['case', ['==', ['get', 'n'], s.nb], 1, 0];
+  const here = s.nb < 0 ? 0 : ['case', ['==', ['get', 'n'], s.nb], s.nbOn, 0];
   set('nb-on', s.nb >= 0, {'line-opacity': here});
   set('nb-glow', s.nb >= 0, {'line-opacity': ['*', .7 * (1 - s.glow), here], 'line-width': 8 + 26 * s.glow});
   set('era', s.era > 0, {'circle-radius': atZoom(['get', 'r']), 'circle-color': toGrey(s.dim), 'circle-opacity': s.era * lerp(.92, .45, s.dim), 'circle-stroke-opacity': s.era});
@@ -193,7 +194,7 @@ function buildCard(v) {
     `<div class="fill"><div class="cols" style="${colsStyle(n)}">${BUILD_Y.map(col).join('')}</div>` +
     `<div class="cols" style="${colsStyle(n)}margin-top:5px">${BUILD_Y.map((y, k) => cell(2, buildOf(y), on(k), 23, lift(v, marked[y] ?? 99, 12))).join('')}</div>` +
     `<div class="cols" style="${colsStyle(n)}">${BUILD_Y.map(y => `<div class="year${y in marked ? ' on' : ''}" style="font-size:18px">${y}</div>`).join('')}</div></div>` +
-    '<div class="sub">By the year of the permit. Not shown: permits after 2022, as most of those buildings are not finished.</div>';
+    '<div class="sub">By the year of the permit. Darker blue: more months. Not shown: permits after 2022, as most of those buildings are not finished.</div>';
 }
 function sizeCard(v) {
   const g = ramp(v, 0, .7), bar = (label, m, color, at) => hbar(label, g * m / 50, color, `${num(m)} <small>months</small>`, v > at && v < at + PULSE ? glowBox(v - at, color) : '');
@@ -207,23 +208,23 @@ const GRID = Array.from({length: 2 * XM + 1}, (_, k) => k / 2), [ALL_S, LARGE_S,
 function curveCard(draw, split, v) {
   const w = 932, h = 620, m = {l: 78, r: 26, t: 22, b: 74}, x = t => m.l + (w - m.l - m.r) * t / XM, y = s => m.t + (h - m.t - m.b) * (1 - s);
   const line = (s, color, o = 1, width = 7) => `<path d="M${GRID.filter(t => t <= draw).map((t, k) => `${x(t).toFixed(1)},${y(s(k)).toFixed(1)}`).join('L')}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round" opacity="${o.toFixed(3)}"/>`;
-  const mark = (t, s, text, color, o, dx, dy, anchor) => o <= 0 ? '' : `<g opacity="${o.toFixed(3)}"><line x1="${x(t)}" x2="${x(t)}" y1="${y(s)}" y2="${y(0)}" stroke="${color}" stroke-width="2.5" stroke-dasharray="7 6"/>` +
-    `<circle cx="${x(t)}" cy="${y(s)}" r="11" fill="${color}" stroke="#fff" stroke-width="4"/><text class="strong" x="${x(t) + dx}" y="${y(s) + dy}" text-anchor="${anchor}" style="fill:${color}">${text}</text></g>`;
-  let g = '';
+  const mark = (t, s, text, color, o, dx, dy, anchor) => { if (o <= 0) return; g += `<line opacity="${o.toFixed(3)}" x1="${x(t)}" x2="${x(t)}" y1="${y(s)}" y2="${y(0)}" stroke="${color}" stroke-width="2.5" stroke-dasharray="7 6"/>`;
+    labels += `<g opacity="${o.toFixed(3)}"><circle cx="${x(t)}" cy="${y(s)}" r="11" fill="${color}" stroke="#fff" stroke-width="4"/><text class="strong" x="${x(t) + dx}" y="${y(s) + dy}" text-anchor="${anchor}" style="fill:${color}">${text}</text></g>`; };
+  let g = '', labels = '';
   for (const s of [0, .25, .5, .75, 1]) g += `<line x1="${m.l}" x2="${w - m.r}" y1="${y(s)}" y2="${y(s)}" stroke="${s ? '#e4e2da' : '#a7a59d'}" stroke-width="2"/><text x="${m.l - 12}" y="${y(s) + 8}" text-anchor="end">${100 * s}%</text>`;
   for (let t = 0; t <= XM; t += 12) g += `<text x="${x(t)}" y="${h - m.b + 32}" text-anchor="middle">${t}</text>`;
   g += `<text x="${(m.l + w - m.r) / 2}" y="${h - 6}" text-anchor="middle">Months since the permit</text>`;
   if (split > 0) {
     const late = ramp(v, 1.1, .4), p = pulse(v - 1.6);
     g += line(k => ALL_S[k], '#d3d1c9', split, 5) + line(k => lerp(ALL_S[k], LARGE_S[k], split), BIG_C) + line(k => lerp(ALL_S[k], LITTLE_S[k], split), SMALL_C);
-    g += mark(LARGE_C.q3, .75, `50 homes or more: ${num(LARGE_C.q3)} months`, BIG_C, late, -20, -16, 'end');
+    mark(LARGE_C.q3, .75, `50 homes or more: ${num(LARGE_C.q3)} months`, BIG_C, late, -20, -42, 'end');
     if (v > 1.6) g += `<circle cx="${x(LITTLE_C.q3)}" cy="${y(.75)}" r="${11 + 34 * p}" fill="${SMALL_C}" opacity="${(.5 * (1 - p)).toFixed(3)}"/>`;
-    g += mark(LITTLE_C.q3, .75, `1 to 9 homes: ${num(LITTLE_C.q3)} months`, SMALL_C, late, -24, 104, 'end');
+    mark(LITTLE_C.q3, .75, `1 to 9 homes: ${num(LITTLE_C.q3)} months`, SMALL_C, late, -24, 134, 'end');
   } else {
     g += line(k => ALL_S[k], SITE);
-    for (const [s, t] of [[.25, ALL_C.q1], [.5, ALL_C.median], [.75, ALL_C.q3]]) g += mark(t, s, `${100 * s}% after ${num(t)} months`, INK, clamp01((draw - t + .3) * 4), ...(s === .75 ? [-18, -24, 'end'] : [22, 36, 'start']));
+    for (const [s, t] of [[.25, ALL_C.q1], [.5, ALL_C.median], [.75, ALL_C.q3]]) mark(t, s, `${100 * s}% after ${num(t)} months`, INK, clamp01((draw - t + .3) * 4), ...(s === .75 ? [-18, -24, 'end'] : [22, 36, 'start']));
   }
-  return head2('Share of permits with Form 4, the approval to move in', 'Permits with homes, given 2015 to 2021. Permits that still wait are counted.') + `<div class="fill"><svg class="big" viewBox="0 0 ${w} ${h}">${g}</svg></div>`;
+  return head2('Share of permits with Form 4, the approval to move in', 'Permits with homes, given 2015 to 2021. Permits that still wait are counted.') + `<div class="fill"><svg class="big" viewBox="0 0 ${w} ${h}">${g}${labels}</svg></div>`;
 }
 const DRAW = [[0, 0], [1.4, ALL_C.q1], [2.3, ALL_C.q1], [3, ALL_C.median], [4.3, ALL_C.median], [5.2, ALL_C.q3], [6.4, ALL_C.q3], [7.4, XM]];  // [seconds, months]
 const along = (table, v) => { const k = table.findIndex(p => p[0] > v); return k < 0 ? table[table.length - 1][1] : k === 0 ? table[0][1] : lerp(table[k - 1][1], table[k][1], ease((v - table[k - 1][0]) / (table[k][0] - table[k - 1][0]))); };
@@ -232,33 +233,37 @@ const along = (table, v) => { const k = table.findIndex(p => p[0] > v); return k
 const RACE_Y = YEARS.filter(y => y >= 2014);
 const RACE = [[0, 2014], [1.5, 2014], [3.7, 2021], [5.4, 2021], [6.6, 2025], [9.8, 2025]];  // [seconds, year]
 function raceCard(year, v, end) {
-  const max = 1.06 * Math.max(...WAIT.flat()), full = Math.floor(year + 1e-6);
+  const max = 1.06 * Math.max(...WAIT.flat()), full = Math.floor(year + 1e-6), said = Math.round(year);
   const val = k => lerp(waitAt(k, full), waitAt(k, Math.min(LAST, full + 1)), year - full);
   const row = k => `<div class="rowname" style="margin-top:${k ? 26 : 6}px"><i style="background:${KINDS[k].color}"></i>${KINDS[k].name}</div><div class="cols" style="${colsStyle(RACE_Y.length)}">` +
     RACE_Y.map(y => cell(0, waitAt(k, y), clamp01((year - y + .35) * 3), 30, end && (y === 2014 || y === LAST) ? lift(v, y === 2014 ? .5 : 1.1, 18) : '')).join('') + '</div>';
   const hot = year >= 2019 ? glowBox(v, TAMA_C) : '';
-  return head2('Months from the request to the permit', 'Median: half of the permits waited longer.') + `<div class="fill">${row(0)}${row(1)}` +
-    `<div class="cols" style="${colsStyle(RACE_Y.length)}">${RACE_Y.map(y => `<div class="year${y === full ? ' on' : ''}" style="font-size:24px">${y}</div>`).join('')}</div>` +
-    `<div style="margin-top:44px;font:800 58px/1 Inter;letter-spacing:-.02em">${full}</div><div style="display:grid;gap:26px;margin-top:22px">` +
-    hbar('New building', val(0) / max, NEW, `${num(val(0))} <small>months</small>`) + hbar('TAMA 38', val(1) / max, TAMA_C, `${num(val(1))} <small>months</small>`, hot) + '</div></div>';
+  return head2('Months from the request to the permit', 'Median: half of the permits waited longer. Darker blue: more months.') + `<div class="fill">${row(0)}${row(1)}` +
+    `<div class="cols" style="${colsStyle(RACE_Y.length)}">${RACE_Y.map(y => `<div class="year${y === said ? ' on' : ''}" style="font-size:24px">${y}</div>`).join('')}</div>` +
+    `<div style="margin-top:44px;font:800 58px/1 Inter;letter-spacing:-.02em">${said}</div><div style="display:grid;gap:26px;margin-top:22px">` +
+    hbar('New building', val(0) / max, NEW, `${num(waitAt(0, said))} <small>months</small>`) + hbar('TAMA 38', val(1) / max, TAMA_C, `${num(waitAt(1, said))} <small>months</small>`, hot) + '</div></div>';
 }
 
-// Homes by year and kind. p: the period that stands out, or -1. kinds: its kinds that glow.
+// Homes by year and kind. p: the period that stands out, or -1. MIX_KINDS: the kinds that glow in each period.
 const HOMES_Y = homesByYear(HOMES).series, HOMES_MAX = Math.max(...YEARS.map((_, y) => total(HOMES_Y.map(s => s.values[y]))));
-function mixCard(p, kinds, rise, v) {
+const MIX_KINDS = [[0, 2], [4], [1]];
+function mixCard(p, rise, v) {
+  // How strong a kind shows in a year (or in the legend, without a year) while period q stands out.
+  const strength = (q, j, year) => { const mine = q < 0 || year === undefined || (year >= MIX[q].a && year <= MIX[q].b);
+    return q < 0 || (mine && MIX_KINDS[q].includes(j)) ? 1 : year === undefined ? .45 : mine ? .3 : .16; };
   const el = document.createElement('div');
   yearBars(el, {series: HOMES_Y.map(s => ({color: s.color, values: s.values.map((x, y) => x * ramp(rise, .3 + y * .09, .6))})), max: HOMES_MAX, width: 456, height: 292});
   const k = p < 0 ? 0 : ramp(v, 0, .4);
   [...el.querySelectorAll('g')].forEach((g, y) => {
-    const mine = p >= 0 && YEARS[y] >= MIX[p].a && YEARS[y] <= MIX[p].b;
     for (const path of g.children) {
-      const hot = mine && kinds.some(j => KINDS[j].color === path.getAttribute('fill'));
-      if (p >= 0 && !hot) path.setAttribute('opacity', lerp(1, mine ? .3 : .16, k).toFixed(3));
-      if (hot) path.setAttribute('transform', `translate(0 ${(-7 * jump(v, .4 + (YEARS[y] - MIX[p].a) * .05)).toFixed(2)})`);
+      const j = KINDS.findIndex(kind => kind.color === path.getAttribute('fill'));
+      if (p < 0) continue;
+      path.setAttribute('opacity', lerp(strength(p - 1, j, YEARS[y]), strength(p, j, YEARS[y]), k).toFixed(3));
+      if (strength(p, j, YEARS[y]) === 1) path.setAttribute('transform', `translate(0 ${(-7 * jump(v, .4 + (YEARS[y] - MIX[p].a) * .05)).toFixed(2)})`);
     }
   });
   return head2('Homes in approved permits, by the kind of permit', p < 0 ? '&nbsp;' : `<b style="color:var(--ink)">${MIX[p].a}–${MIX[p].b}</b>: share of the homes`) + `<div class="fill">${el.innerHTML}</div>` +
-    chips(...KINDS.map((kind, j) => `<span style="${show(p < 0 || kinds.includes(j) ? 1 : lerp(1, .45, k))}"><i style="background:${kind.color}"></i>${kind.name}${p < 0 ? '' : ` <b>${part(p, j)}</b>`}</span>`));
+    chips(...KINDS.map((kind, j) => `<span style="${show(p < 0 ? 1 : lerp(strength(p - 1, j), strength(p, j), k))}"><i style="background:${kind.color}"></i>${kind.name}${p < 0 ? '' : ` <b>${part(p, j)}</b>`}</span>`));
 }
 
 const TILE_NAMES = ['Overview', 'Where it is built', 'What is built', 'How long it takes'];
@@ -270,7 +275,7 @@ const tiles = u => `<div class="tiles" style="top:318px">${GIVEN.tiles.map((src,
 const upTo = p => total(WIN.map(i => winPart(i) <= p ? P.homes[i] : 0));
 const CHAPTERS = [
   {kicker: `Tel Aviv-Yafo · building permits · to ${DATE}`, still: true,
-    title: t => `<span class="count"><i>${num(META.homesWindow)}</i><span>${num(upTo(introPart(t)))}</span></span> new homes approved in 12 months. The most since ${FIRST}`},
+    title: t => `<span class="count"><i>${num(META.homesWindow)}</i><span>${num(upTo(introPart(t)))}</span></span> new homes approved in 12 months. More than in any calendar year since ${FIRST}`},
   {kicker: 'Finding 1 of 4', title: 'Will I live beside a building site?'},
   {kicker: 'Finding 2 of 4', title: 'I buy from a developer. When can I move in?'},
   {kicker: 'Finding 3 of 4', title: 'TAMA 38 waits longer than a new building'},
@@ -288,16 +293,16 @@ const said = (k, text) => `<span style="white-space:nowrap;${show(k)}">${text}</
 // c is {u: seconds into the scene, v: seconds since the header is up, d: seconds of the scene}.
 const SCENES = {
   intro: {chapter: 0, d: 6, cam: cityCam, map: c => ({win: introPart(c.u)}),
-    card: c => head2(introMonth(introPart(c.u)), 'One circle is one permit. A larger circle has more homes.') + kindChips([0, 1, 2])},
-  active: {chapter: 1, d: 9, cam: cityCam, map: c => ({win: 1, grey: ramp(c.v, -.6, .6), sites: clamp01((c.v - .2) / 2.6)}),
+    card: c => head2(introMonth(introPart(c.u)), 'One circle is one permit. A larger circle has more homes.') + kindChips(KINDS.map((_, k) => k).filter(k => WIN.some(i => P.k[i] === k)))},
+  active: {chapter: 1, d: 8.5, cam: cityCam, map: c => ({win: 1, grey: ramp(c.v, -.6, .6), sites: clamp01((c.v - .2) / 2.6)}),
     text: () => `<b>${num(CITY.active)} addresses</b> are an active building site today. <b>1 address in ${CITY.one}</b>.`, card: c => squaresCard(CITY, c.v - 2.8)},
-  kikar: {chapter: 1, d: 4, cam: nbCam(KIKAR.n), map: c => ({win: 1 - ramp(c.u, 0, .5), grey: 1, sites: 1, nb: KIKAR.n, glow: pulse(c.v)}),
+  kikar: {chapter: 1, d: 4, cam: nbCam(KIKAR.n), map: c => ({win: 1 - ramp(c.u, 0, .5), grey: 1, sites: 1, nb: KIKAR.n, mute: ramp(c.u, 0, .4), nbOn: ramp(c.u, 0, .4) * (1 - ramp(c.u, c.d - .3, .3)), glow: pulse(c.v)}),
     text: () => `Around Kikar HaMedina: <b>1 address in ${KIKAR.one}</b>.`, card: c => squaresCard(KIKAR, c.v), marks: () => [[KIKAR.n, 'Around Kikar HaMedina']]},
-  ajami: {chapter: 1, d: 3, cam: nbCam(AJAMI.n), map: c => ({sites: 1, nb: AJAMI.n, glow: pulse(c.v)}),
+  ajami: {chapter: 1, d: 3.5, cam: nbCam(AJAMI.n), map: c => ({sites: 1, nb: AJAMI.n, mute: 1, nbOn: ramp(c.u, .2, .5), glow: pulse(c.v)}),
     text: () => `Ajami: <b>1 address in ${AJAMI.one}</b>.`, card: c => squaresCard(AJAMI, c.v), marks: () => [[AJAMI.n, 'Ajami']]},
-  build: {chapter: 1, d: 8, cam: cityCam, map: () => ({sites: 1}), veil: c => ramp(c.u, 0, .5), tall: true, soon: true,
+  build: {chapter: 1, d: 7, cam: cityCam, map: c => ({sites: 1, nb: AJAMI.n, mute: 1 - ramp(c.u, 0, .5), nbOn: 1 - ramp(c.u, 0, .5)}), veil: c => ramp(c.u, 0, .5), tall: true, soon: true,
     text: () => `And a site stays. <b>${num(buildOf(2010))} months</b> for permits of 2010. <b>${num(buildOf(2022))} months</b> for permits of 2022.`, card: c => buildCard(c.u - .4)},
-  size: {chapter: 1, d: 3, cam: cityCam, map: () => ({sites: 1}), veil: () => 1, tall: true,
+  size: {chapter: 1, d: 4, cam: cityCam, map: () => ({sites: 1}), veil: () => 1, tall: true,
     text: () => `Small is barely faster: <b>${num(SIZE[0])} months</b> for 1 to 9 homes, <b>${num(SIZE[1])}</b> for 50 or more.`, card: c => sizeCard(c.u)},
   curve: {chapter: 2, d: 11, cam: cityCam, map: () => ({era: 1}), veil: c => Math.max(1 - ramp(c.u, 0, .5), ramp(c.v, -.6, .5)), tall: true, key: 'curve',
     text: () => `Half get Form 4 within <b>${num(ALL_C.median)} months</b> of the permit. One in four needs <b>more than ${yearsOver(ALL_C.q3)} years</b>.`, card: c => curveCard(along(DRAW, c.v), 0, 0)},
@@ -312,12 +317,12 @@ const SCENES = {
     card: c => raceCard(along(RACE, c.v), c.v - 3, false)},
   tripled: {chapter: 3, d: 4, cam: cityCam, map: () => ({win: 1}), veil: () => 1, tall: true, key: 'race',
     text: () => `Both waits <b>tripled since 2014</b>. The table does not say why.`, card: c => raceCard(lerp(2025, 2026, ramp(c.u, 0, .5)), c.u, true)},
-  mix1: {chapter: 4, d: 7, cam: cityCam, map: () => ({win: 1}), veil: () => 1, tall: true, key: 'mix', early: true,
-    text: () => `2006–2014: new buildings hold <b>${part(0, 0)}</b> of the homes, additions <b>${part(0, 2)}</b>.`, card: c => mixCard(c.v < 0 ? -1 : 0, [0, 2], c.u, c.v)},
-  mix2: {chapter: 4, d: 4, cam: cityCam, map: () => ({win: 1}), veil: () => 1, tall: true, key: 'mix',
-    text: () => '2016–2020: <b>half of the homes</b> are in permits marked “extension or renewal”. The table does not say what was built.', card: c => mixCard(1, [4], 99, c.u)},
-  mix3: {chapter: 4, d: 4, cam: cityCam, map: () => ({win: 1}), veil: () => 1, tall: true, key: 'mix',
-    text: () => 'Since 2022: TAMA 38 holds <b>more than half</b> of the homes.', card: c => mixCard(2, [1], 99, c.u)},
+  mix1: {chapter: 4, d: 6.5, cam: cityCam, map: () => ({win: 1}), veil: () => 1, tall: true, key: 'mix', early: true,
+    text: () => `2006–2014: new buildings hold <b>${part(0, 0)}</b> of the homes, additions <b>${part(0, 2)}</b>.`, card: c => mixCard(c.v < 0 ? -1 : 0, c.u, c.v)},
+  mix2: {chapter: 4, d: 5, cam: cityCam, map: () => ({win: 1}), veil: () => 1, tall: true, key: 'mix',
+    text: () => '2016–2020: <b>half of the homes</b> are in permits marked “extension or renewal”. The table does not say what was built.', card: c => mixCard(1, 99, c.u)},
+  mix3: {chapter: 4, d: 3.5, cam: cityCam, map: () => ({win: 1}), veil: () => 1, tall: true, key: 'mix',
+    text: () => 'Since 2022: TAMA 38 holds <b>more than half</b> of the homes.', card: c => mixCard(2, 99, c.u)},
   end: {chapter: 5, d: 7, cam: cityCam, map: () => ({win: 1}), veil: c => lerp(1, .55, ramp(c.u, 0, .6)),
     text: () => `<span class="url">${GIVEN.url.replace(/^https:\/\/|\/$/g, '')}</span>`, extra: c => tiles(c.u),
     card: () => '<div class="sub" style="margin:0"><b style="color:var(--ink)">Source:</b> Tel Aviv-Yafo Municipality open data. <b style="color:var(--ink)">Map:</b> OpenFreeMap, OpenStreetMap.</div>'},
