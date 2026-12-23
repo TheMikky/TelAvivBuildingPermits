@@ -1,10 +1,10 @@
-# Publishes the built site (Figures) to GitHub Pages on every push that changes it.
+# Publishes the built site (Figures) to GitHub Pages on every push that changes it or this file.
 # Needs Settings > Pages > Source: GitHub Actions.
 name: Publish the site
 on:
   push:
     branches: [main]
-    paths: ['Figures/**']
+    paths: ['Figures/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
