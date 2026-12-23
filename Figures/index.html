@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tel Aviv building permits</title><meta name="description" content="Tel Aviv-Yafo approved 8,838 new homes in building permits in the 12 months to 20 December 2026. Maps and charts of where, what kind of building, and how long a permit takes, from the municipality&#x27;s open data."><meta property="og:type" content="website"><meta property="og:site_name" content="Tel Aviv building permits"><meta property="og:title" content="Tel Aviv building permits"><meta property="og:description" content="Tel Aviv-Yafo approved 8,838 new homes in building permits in the 12 months to 20 December 2026. Maps and charts of where, what kind of building, and how long a permit takes, from the municipality&#x27;s open data."><meta property="og:image" content="preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Map of Tel Aviv with one circle for each building permit of the last 12 months"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%2316150f%22/%3E%3Cpath%20d%3D%22M7%2025V13h8v12M17%2025V7h8v18%22%20fill%3D%22none%22%20stroke%3D%22%23f47230%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/maplibre-gl.css?v=e6e97fa50c"><link rel="stylesheet" href="assets/site.css?v=7ddefd9798"></head>
+<body class="index">
+<header class="top"><a class="brand" href="index.html">Tel Aviv building permits <small>permits from 2006 to 20 December 2026</small></a><nav><a href="index.html" class=on>Overview</a><a href="permit_map.html">Where it is built</a><a href="building_mix.html">What is built</a><a href="waiting_times.html">How long it takes</a></nav>
+<a class="lang" href="he/index.html" lang="he">עברית</a></header>
+<main class="page">
+  <section class="hero">
+    <div>
+      <div class="eyebrow" data-t="eyebrow"></div>
+      <h1 id="headline"></h1>
+      <p class="sub" id="subline"></p>
+      <p class="lead" id="hero_lead"></p>
+      <div class="ctas">
+        <a class="btn primary" href="permit_map.html" data-t="cta_map"></a>
+        <a class="btn" href="waiting_times.html" data-t="cta_time"></a>
+      </div>
+      <div class="bignum" id="bignum"></div>
+    </div>
+    <div class="heromap">
+      <div id="map" class="map"></div>
+      <div class="tag" id="maptag"></div>
+      <a class="btn open" href="permit_map.html" data-t="open_map"></a>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 data-t="trend_h"></h2>
+    <p class="lead" id="trend_lead"></p>
+    <div class="two">
+      <div class="panel"><h3 data-t="homes_h"></h3><div class="cap" data-t="homes_cap"></div><div id="c_homes"></div><div class="keys" id="k_homes"></div></div>
+      <div class="panel"><h3 data-t="permits_h"></h3><div class="cap" data-t="permits_cap"></div><div id="c_permits"></div><div class="keys" id="k_permits"></div></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 data-t="where_h"></h2>
+    <p class="lead" id="where_lead"></p>
+    <div class="panel" style="margin-top:18px">
+      <h3 data-t="top_h"></h3>
+      <div class="cap" data-t="top_cap"></div>
+      <ol class="rank" id="top" style="columns:2;column-gap:44px"></ol>
+      <div class="keys" id="k_top"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 data-t="tools_h"></h2>
+    <div class="tools">
+      <a class="tool" href="permit_map.html"><div class="num" data-t="tool1_n"></div><div class="q" data-t="tool1_q"></div><p data-t="tool1_p"></p><div class="go" data-t="tool1_go"></div></a>
+      <a class="tool" href="building_mix.html"><div class="num" data-t="tool2_n"></div><div class="q" data-t="tool2_q"></div><p data-t="tool2_p"></p><div class="go" data-t="tool2_go"></div></a>
+      <a class="tool" href="waiting_times.html"><div class="num" data-t="tool3_n"></div><div class="q" data-t="tool3_q"></div><p data-t="tool3_p"></p><div class="go" data-t="tool3_go"></div></a>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 data-t="method_h"></h2>
+    <p class="lead" data-t="method_lead"></p>
+    <div class="steps" id="steps"></div>
+    <ul class="caveats" id="caveats"></ul>
+  </section>
+
+  <footer class="src" data-t="footer"></footer>
+</main>
+
+<div id="tip" class="tip" hidden></div>
+<script src="assets/maplibre-gl.js?v=8d00c7860a"></script><script src="assets/data.js?v=c0d4ec2ae4"></script><script src="assets/text_en.js?v=eb08fc693f"></script><script src="assets/common.js?v=facd1ad353"></script><script src="assets/index.js?v=d4d1e13c00"></script>
+</body></html>
