@@ -41,6 +41,8 @@ const CITY = rate(GIVEN.addresses.city, SITES.length);
 const KIKAR = {n: nbIndex('New North, around Kikar HaMedina')}, AJAMI = {n: nbIndex('Ajami and Givat Aliya')};
 for (const nb of [KIKAR, AJAMI]) Object.assign(nb, rate(GIVEN.addresses.nb[nb.n], activeIn(nb.n)));
 same('Active addresses, one in', [CITY.active, CITY.one, KIKAR.one, AJAMI.one], [1315, 35, 11, 190]);
+const BESIDE = Math.round(1 / GIVEN.addresses.near);  // one address in BESIDE has a site near it
+same('Addresses near a site, one in', BESIDE, 4);
 
 // Work start -> Form 4 by permit year. The chart ends with the last year where at least half of the buildings are finished.
 const BUILD = YEARS.map(y => waitOf(inYears(y, y), STAGES[2]));
@@ -49,16 +51,18 @@ same('Half of the buildings are finished to 2022 and not after', YEARS.filter((y
 const buildOf = y => BUILD[y - FIRST].median;
 same('Work start to Form 4, 2010 and 2022', [near(buildOf(2010)), near(buildOf(2022))], [29.7, 40.3]);
 
-const A = inYears(2015, 2021);
+// A permit with homes can also be an addition, a split apartment or an extension of an old decision, most of all the small
+// ones. The findings on size and on moving in use new buildings only, without TAMA 38.
+const isNew = i => P.k[i] === 0, A = inYears(2015, 2021).filter(isNew);
 const SIZE = [[1, 9], [50, Infinity]].map(([a, b]) => waitOf(ofSize(A, a, b), STAGES[2]).median);
-same('Work start to Form 4 by size', SIZE.map(near), [37.9, 42.5]);
+same('Work start to Form 4 by size', SIZE.map(near), [30.4, 44.8]);
 // Permit -> Form 4. Left out: a Form 4 dated before the permit.
 const MOVE_IN = {sample: i => P.d3[i] === null ? [span(P.d1[i], META.date), false] : P.d3[i] < P.d1[i] ? null : [span(P.d1[i], P.d3[i]), true]};
 const [ALL_C, LARGE_C, LITTLE_C] = [A, ofSize(A, 50, Infinity), ofSize(A, 1, 9)].map(ids => waitOf(ids, MOVE_IN));
-same('Permit to Form 4', [ALL_C, LARGE_C, LITTLE_C].map(w => [w.q1, w.median, w.q3].map(near)), [[33.1, 46.7, 78.1], [34.4, 41.7, 49.9], [30.7, 47.8, 104]]);
+same('Permit to Form 4', [ALL_C, LARGE_C, LITTLE_C].map(w => [w.q1, w.median, w.q3].map(near)), [[30.4, 41.4, 62], [33.4, 40.9, 49], [27.8, 41.4, 72.3]]);
 
-const ERA = inYears(2015, 2020), IDLE = new Set(ERA.filter(i => P.d2[i] === null && P.d3[i] === null));  // no work start and no Form 4 in the table
-same('Permits with no recorded work', [IDLE.size, ERA.length], [113, 1463]);
+const ERA = inYears(2015, 2020).filter(isNew), IDLE = new Set(ERA.filter(i => P.d2[i] === null && P.d3[i] === null));  // no work start and no Form 4 in the table
+same('Permits with no recorded work', [IDLE.size, ERA.length], [14, 341]);
 
 const WAIT = [0, 1].map(k => YEARS.map(y => waitOf(inYears(y, y).filter(i => P.k[i] === k), STAGES[0]).median));
 const waitAt = (k, y) => WAIT[k][y - FIRST];
@@ -198,7 +202,7 @@ function buildCard(v) {
 }
 function sizeCard(v) {
   const g = ramp(v, 0, .7), bar = (label, m, color, at) => hbar(label, g * m / 50, color, `${num(m)} <small>months</small>`, v > at && v < at + PULSE ? glowBox(v - at, color) : '');
-  return head2('Months from the start of work to Form 4, by size', 'Median, permits of 2015 to 2021') +
+  return head2('Months from the start of work to Form 4, by size', 'Median, new buildings without TAMA 38, permits of 2015 to 2021') +
     `<div class="fill" style="gap:52px">${bar('1 to 9 homes', SIZE[0], SMALL_C, .3)}${bar('50 homes or more', SIZE[1], BIG_C, 1.4)}</div>`;
 }
 
@@ -219,12 +223,12 @@ function curveCard(draw, split, v) {
     g += line(k => ALL_S[k], '#d3d1c9', split, 5) + line(k => lerp(ALL_S[k], LARGE_S[k], split), BIG_C) + line(k => lerp(ALL_S[k], LITTLE_S[k], split), SMALL_C);
     mark(LARGE_C.q3, .75, `50 homes or more: ${num(LARGE_C.q3)} months`, BIG_C, late, -20, -42, 'end');
     if (v > 1.6) g += `<circle cx="${x(LITTLE_C.q3)}" cy="${y(.75)}" r="${11 + 34 * p}" fill="${SMALL_C}" opacity="${(.5 * (1 - p)).toFixed(3)}"/>`;
-    mark(LITTLE_C.q3, .75, `1 to 9 homes: ${num(LITTLE_C.q3)} months`, SMALL_C, late, -24, 134, 'end');
+    mark(LITTLE_C.q3, .75, `1 to 9 homes: ${num(LITTLE_C.q3)} months`, SMALL_C, late, x(XM) - x(LITTLE_C.q3), 92, 'end');
   } else {
     g += line(k => ALL_S[k], SITE);
     for (const [s, t] of [[.25, ALL_C.q1], [.5, ALL_C.median], [.75, ALL_C.q3]]) mark(t, s, `${100 * s}% after ${num(t)} months`, INK, clamp01((draw - t + .3) * 4), ...(s === .75 ? [-18, -24, 'end'] : [22, 36, 'start']));
   }
-  return head2('Share of permits with Form 4, the approval to move in', 'Permits with homes, given 2015 to 2021. Permits that still wait are counted.') + `<div class="fill"><svg class="big" viewBox="0 0 ${w} ${h}">${g}${labels}</svg></div>`;
+  return head2('Share of permits with Form 4, the approval to move in', 'New buildings without TAMA 38, permits of 2015 to 2021, finished or not.') + `<div class="fill"><svg class="big" viewBox="0 0 ${w} ${h}">${g}${labels}</svg></div>`;
 }
 const DRAW = [[0, 0], [1.4, ALL_C.q1], [2.3, ALL_C.q1], [3, ALL_C.median], [4.3, ALL_C.median], [5.2, ALL_C.q3], [6.4, ALL_C.q3], [7.4, XM]];  // [seconds, months]
 const along = (table, v) => { const k = table.findIndex(p => p[0] > v); return k < 0 ? table[table.length - 1][1] : k === 0 ? table[0][1] : lerp(table[k - 1][1], table[k][1], ease((v - table[k - 1][0]) / (table[k][0] - table[k - 1][0]))); };
@@ -284,7 +288,7 @@ const CHAPTERS = [
 ];
 const introPart = t => clamp01((t - .4) / 3.9);
 const introMonth = p => dateOf(Math.round(lerp(META.win, META.date, p))).toLocaleDateString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'});
-const yearsOver = m => num(Math.floor(m / 6) / 2, 1);  // months as years, rounded down to a half
+const yearsOver = m => String(Math.floor(m / 6) / 2);  // months as years, rounded down to a half
 const said = (k, text) => `<span style="white-space:nowrap;${show(k)}">${text}</span>`;
 
 // chapter: index in CHAPTERS. d: seconds, with the header of the finding. cam: camera. map(c): what the map shows.
@@ -295,7 +299,7 @@ const SCENES = {
   intro: {chapter: 0, d: 6, cam: cityCam, map: c => ({win: introPart(c.u)}),
     card: c => head2(introMonth(introPart(c.u)), 'One circle is one permit. A larger circle has more homes.') + kindChips(KINDS.map((_, k) => k).filter(k => WIN.some(i => P.k[i] === k)))},
   active: {chapter: 1, d: 8.5, cam: cityCam, map: c => ({win: 1, grey: ramp(c.v, -.6, .6), sites: clamp01((c.v - .2) / 2.6)}),
-    text: () => `<b>${num(CITY.active)} addresses</b> are an active building site today. <b>1 address in ${CITY.one}</b>.`, card: c => squaresCard(CITY, c.v - 2.8)},
+    text: () => `1 address in ${CITY.one} is an active building site today. <b>1 in ${BESIDE}</b> has one <b>within ${GIVEN.addresses.metres} meters</b>.`, card: c => squaresCard(CITY, c.v - 2.8)},
   kikar: {chapter: 1, d: 4, cam: nbCam(KIKAR.n), map: c => ({win: 1 - ramp(c.u, 0, .5), grey: 1, sites: 1, nb: KIKAR.n, mute: ramp(c.u, 0, .4), nbOn: ramp(c.u, 0, .4) * (1 - ramp(c.u, c.d - .3, .3)), glow: pulse(c.v)}),
     text: () => `Around Kikar HaMedina: <b>1 address in ${KIKAR.one}</b>.`, card: c => squaresCard(KIKAR, c.v), marks: () => [[KIKAR.n, 'Around Kikar HaMedina']]},
   ajami: {chapter: 1, d: 3.5, cam: nbCam(AJAMI.n), map: c => ({sites: 1, nb: AJAMI.n, mute: 1, nbOn: ramp(c.u, .2, .5), glow: pulse(c.v)}),
@@ -303,15 +307,15 @@ const SCENES = {
   build: {chapter: 1, d: 7, cam: cityCam, map: c => ({sites: 1, nb: AJAMI.n, mute: 1 - ramp(c.u, 0, .5), nbOn: 1 - ramp(c.u, 0, .5)}), veil: c => ramp(c.u, 0, .5), tall: true, soon: true,
     text: () => `And a site stays. <b>${num(buildOf(2010))} months</b> for permits of 2010. <b>${num(buildOf(2022))} months</b> for permits of 2022.`, card: c => buildCard(c.u - .4)},
   size: {chapter: 1, d: 4, cam: cityCam, map: () => ({sites: 1}), veil: () => 1, tall: true,
-    text: () => `Small is barely faster: <b>${num(SIZE[0])} months</b> for 1 to 9 homes, <b>${num(SIZE[1])}</b> for 50 or more.`, card: c => sizeCard(c.u)},
+    text: () => `Small is faster to build: <b>${num(SIZE[0])} months</b> for 1 to 9 homes, <b>${num(SIZE[1])}</b> for 50 or more.`, card: c => sizeCard(c.u)},
   curve: {chapter: 2, d: 11, cam: cityCam, map: () => ({era: 1}), veil: c => Math.max(1 - ramp(c.u, 0, .5), ramp(c.v, -.6, .5)), tall: true, key: 'curve',
-    text: () => `Half get Form 4 within <b>${num(ALL_C.median)} months</b> of the permit. One in four needs <b>more than ${yearsOver(ALL_C.q3)} years</b>.`, card: c => curveCard(along(DRAW, c.v), 0, 0)},
+    text: () => `Half of new buildings get Form 4 within <b>${num(ALL_C.median)} months</b> of the permit. One in four needs <b>more than ${yearsOver(ALL_C.q3)} years</b>.`, card: c => curveCard(along(DRAW, c.v), 0, 0)},
   split: {chapter: 2, d: 6, cam: cityCam, map: () => ({era: 1}), veil: () => 1, tall: true, key: 'curve',
     text: () => `50 homes or more: three in four within <b>${num(LARGE_C.q3)} months</b>. 1&nbsp;to&nbsp;9&nbsp;homes: one in four needs <b>more than ${yearsOver(LITTLE_C.q3)} years</b>.`,
     card: c => curveCard(XM, ramp(c.u, .1, 1), c.u)},
   idle: {chapter: 2, d: 6, cam: cityCam, map: c => ({era: 1, dim: ramp(c.u, .9, .6), idle: ramp(c.u, 1.3, .4), blink: pulse(c.u - 1.3)}), veil: c => 1 - ramp(c.u, 0, .6),
     text: () => `By the way: a permit is not a building. <b>${pct(IDLE.size, ERA.length)} of these permits</b> have no recorded work.`,
-    card: () => head2(`${num(IDLE.size)} of ${num(ERA.length)} permits with homes, given 2015 to 2020`, 'The table has no start of work and no Form 4 for them.') + chips(chip(INK, 'No recorded work', true), chip(GREY, 'Work started or finished', true))},
+    card: () => head2(`${num(IDLE.size)} of ${num(ERA.length)} permits for new buildings, given 2015 to 2020`, 'The table has no start of work and no Form 4 for them.') + chips(chip(INK, 'No recorded work', true), chip(GREY, 'Work started or finished', true))},
   race: {chapter: 3, d: 12, cam: cityCam, map: () => ({win: 1}), veil: c => ramp(c.v, -.6, .5), tall: true, key: 'race',
     text: c => { const y = along(RACE, c.v); return [[2014, ' months'], [2021, ''], [2025, '']].map(([at, unit]) => said(clamp01((y - at) * 5 + 1), `${at}: <b>${num(waitAt(0, at))} and ${num(waitAt(1, at))}${unit}</b>.`)).join(' '); },
     card: c => raceCard(along(RACE, c.v), c.v - 3, false)},
